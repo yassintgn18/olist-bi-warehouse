@@ -1,0 +1,20 @@
+# Business Questions & Grain
+
+## 1. Business Questions Mapping
+| #   | Business Question                                                                              | Fact Table           | Dimensions                            | Measure                                                                          | Additive?                                  |
+| --- | ---------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| Q1  | What are the top 10 product categories by total revenue per year?                              | `fact_order_items`   | `dim_product`, `dim_date`             | `SUM(price + freight_value)`                                                     | Yes (Additive)                             |
+| Q2  | What is the monthly revenue, and how does it compare MoM and YoY?                              | `fact_order_items`   | `dim_date`                            | Revenue: `SUM(price + freight_value)`; MoM/YoY: % change                         | Revenue: Yes; MoM/YoY %: No (Non-additive) |
+| Q3  | What is the Average Order Value (AOV) by customer state?                                       | `fact_orders`        | `dim_customer`                        | `SUM(order_total) / COUNT(order_id)`                                             | No (Non-additive)                          |
+| Q4  | Which payment types (credit card, boleto, voucher, debit) generate the most revenue per month? | fact_order_payments` | `dim_payment_type`, `dim_date`        | `SUM(payment_value)`                                                             | Yes (Additive)                             |
+| Q5  | What is the average delivery time (in days) from purchase to delivery, by customer state?      | `fact_orders`        | `dim_customer`, `dim_date`            | `SUM(delivered_date - purchase_date) / COUNT(delivered_orders)`                  | No (Non-additive)                          |
+| Q6  | What is the on-time delivery rate by month?                                                    | `fact_orders`        | `dim_date`                            | `COUNT(delivered <= estimated) / COUNT(delivered_orders)`                        | No (Non-additive)                          |
+| Q7  | Which orders were delivered late, and by how many days?                                        | `fact_orders`        | `dim_customer`, `dim_date`            | `delivered_date - estimated_date` *(filtered where > 0)*                         | No (Non-additive)                          |
+| Q8  | Which sellers have the lowest average review scores?                                           | `fact_order_items`   | `dim_seller`                          | `SUM(review_score) / COUNT(reviews)`                                             | No (Non-additive)                          |
+| Q9  | What is the cancellation rate by product category?                                             | `fact_order_items`   | `dim_product`, `dim_order_status`     | `COUNT(cancelled) / COUNT(total)`                                                | No (Non-additive)                          |
+| Q10 | What share of unique customers come back to buy more than once (Repeat Customer Rate)?         | `fact_orders`        | `dim_customer` (`customer_unique_id`) | `COUNT(DISTINCT repeat customer_unique_id) / COUNT(DISTINCT customer_unique_id)` | No (Non-additive)                          |
+
+## 2. Fact Table Grains
+- **`fact_order_items`:** One row = one item inside an order (used for product, seller, price, freight, and item-level category/review questions).
+- **`fact_orders`:** One row = one whole order (used for order totals, delivery dates, on-time rate, late deliveries, and unique customer counts).
+- **`fact_order_payments`:** One row = one payment transaction on an order (used for payment type and installment analysis).
